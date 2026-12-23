@@ -33,13 +33,18 @@ Updated: 2026-12-22
 4. Three-way comparison against v73 found 147 conflicted files and 471 conflict hunks; only 4 changed files merged cleanly and 5 changed files were absent from the target. Blind overlay is unsafe.
 
 ## ARM64 build and v73 alignment
-- Termux native ARM64 Clang compiled the idlib static library successfully again during the v73-aligned build attempt.
+- Termux native ARM64 Clang compiled the idlib static library successfully during the v73-aligned build attempt.
 - The Reprisal CMake identifier was corrected in the isolated working copy from patch 70 to patch 73; a backup remains at `neo-reprisal/CMakeLists.txt.pre-v73.bak`.
-- CMake now configures and generates successfully and reports `1.1.0harmattan73`; the generated compiler command also carries `_IDTECH4AMM_PATCH=73`.
-- The ARM64 game target still fails. Confirmed blockers include missing Reprisal renderer types (`modelBlood_t`, `woundHeatKind_t`, `modelWoundType_t`, `idRenderWorld::PERMANENT_DECAL`) and legacy game/class API incompatibilities (`idMultiModelAF`, `idChain`, `idAFAttachment`, save-game object conversions and `idClip::Link` signatures).
-- Changing the patch identifier fixed version identity only; it did not supply the missing renderer API or reconcile the incompatible class hierarchy.
-- No usable `libgame.so` was produced.
-- No standalone APK or installable Android package has been produced.
+- CMake configures and generates successfully and reports `1.1.0harmattan73`; the generated compiler command also carries `_IDTECH4AMM_PATCH=73`.
+- Initial game compilation exposed missing Reprisal renderer declarations (`modelBlood_t`, `woundHeatKind_t`, `modelWoundType_t`, permanent decal lifetime and related wound/burn state). The first compatibility pass imported the corresponding declarations and entity fields into the isolated game-facing renderer header.
+- After those declarations were restored, the earlier invalid conversions involving `idMultiModelAF`, `idChain` and `idAFAttachment` disappeared from the compiler diagnostics. They were cascading errors caused by the invalid base `idEntity` definition, not evidence that the class inheritance itself needed casts.
+- Further game compilation progressed through additional source files after correcting a case-sensitive `FX.h` include, adding the missing Reprisal `CampaignSkill.h`, restoring Reprisal user-command flag definitions, and adding the playback-position method declaration to the game/host sound interfaces.
+- The current game build still fails on API gaps: `idGameEditExt` is used by implementation files but is not declared in the Reprisal game headers; the game source also calls `idCommon` extension hooks (`SetCallback`, `GetAdditionalFunction`, and associated callback/function identifiers) that are absent from the pinned Android host interface. These require deliberate compatibility work, not blind stubs.
+- The next build log also exposed a missing Reprisal weapon-depth enum; that declaration was restored in the isolated game-facing renderer header.
+- A renderer directory comparison between the Modding Kit and Android host found 72 differing common renderer files, 7 renderer files present only in the kit, and Android-host-only renderer files. The renderer cannot be safely replaced wholesale; the wound/decal/burn functionality must be ported selectively into the v73 renderer and built into the host.
+- The game-facing renderer declarations added so far are only compile-stage compatibility work. The Android host renderer does not yet implement the complete Reprisal wound, decal, model-trace, torso-anchor and corpse-burn behavior. The sound playback-position declaration also still needs its host-side implementation and runtime verification.
+- The separate Android SDK checkout remains branch `android_apk`, commit `7ed8b3780f0aa37dd82b25cf0534136a2006ee1c`, with its own patch-70 CMake identity. It is not proven to be a matching v73 SDK.
+- No usable `libgame.so`, final APK or installable Android package has been produced.
 - The host app is not installed in the current Termux environment, so runtime validation has not yet been possible.
 
 ## Current deliverables
@@ -48,15 +53,6 @@ Updated: 2026-12-22
 - README and docs record the selected upstream baseline, fork lineage, local asset policy and compatibility blockers.
 - Original Modding Kit and Windows release folders are preserved.
 - All working source/build clones remain isolated under `~/Doom3Reprisal-Android-Work/`.
-
-
-## Additional SDK baseline audit (2026-12-22)
-- The separate local SDK checkout is `glKarin/idtech4amm_doom3_sdk`, branch `android_apk`, commit `7ed8b3780f0aa37dd82b25cf0534136a2006ee1c`.
-- Its own `neo/CMakeLists.txt` still declares engine patch 70. This is distinct from the host runtime checkout, which is pinned to v73, and from the isolated Reprisal CMake copy now set to 73.
-- The v73 build attempt currently compiles the Reprisal source tree directly; it does not establish that the SDK checkout itself is a matching v73 SDK. Do not treat the CMake version string alone as proof of SDK compatibility.
-- The Reprisal `AFEntity.h` now explicitly includes `Entity.h`, unlike the v73 host header. Its source includes several game headers before `AFEntity.h`; compilation nevertheless reports invalid conversions from Reprisal entity subclasses to `idEntity` / `idClass`. This needs a preprocessor/type-identity investigation before changing class inheritance.
-- The compiler output also confirms the Reprisal-specific wound model data types and permanent decal lifetime constant are absent from the v73 renderer headers. These require a real renderer-side port, not typedef placeholders.
-- No source compatibility patch has yet been accepted as complete. The local CMake patch-number edit remains an isolated diagnostic change, not a functional port.
 
 ## Release gate — do not distribute before all pass
 1. Port Reprisal renderer/game/engine changes selectively to exact v73.
