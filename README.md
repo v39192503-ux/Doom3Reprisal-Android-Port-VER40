@@ -2,15 +2,15 @@
 
 Android ARM64 porting work for **Doom 3 Reprisal 1.8.0**, based on the Android Doom 3 runtime **idTech4A++**.
 
-> **Work in progress — not playable yet.** This repository does not currently publish an APK or a working Android game library. Do not treat any intermediate build as a release.
+> **Work in progress — not release-ready.** The ARM64 host engine and Reprisal game module now build, and a locally signed APK candidate has been assembled. It has not been installed or tested in-game, and several Reprisal renderer/audio paths still use compatibility fallbacks. No APK is published here; do not treat the local candidate as a playable release.
 
 ## Fork lineage / project base
 
 This project is a downstream Android porting fork for Reprisal, based on:
 
 - **Android Doom 3 runtime:** [glKarin/com.n0n3m4.diii4a](https://github.com/glKarin/com.n0n3m4.diii4a)
-- **Pinned host baseline:** `v1.1.0harmattan73`
-- **Android Doom 3 SDK:** [glKarin/idtech4amm_doom3_sdk](https://github.com/glKarin/idtech4amm_doom3_sdk)
+- **Pinned host baseline:** `v1.1.0harmattan73` (`ce49510f3b0c04969eab8ebe8238416e84e4f0bb`)
+- **Android Doom 3 SDK:** [glKarin/idtech4amm_doom3_sdk](https://github.com/glKarin/idtech4amm_doom3_sdk), branch `android_apk`, commit `7ed8b3780f0aa37dd82b25cf0534136a2006ee1c`
 - **Original Reprisal engine/game source:** the Doom 3 Reprisal 1.8.0 Modding Kit, derived from dhewm3 1.5.5.
 
 The port adapts Reprisal's engine and game changes to the Android runtime. It is **not** based on the separate DOOM (2016) Switch recompilation project. The repository is maintained independently so Reprisal-specific patches, compatibility notes and release artifacts remain isolated.
@@ -34,6 +34,17 @@ Original DOOM 3 archives `pak000.pk4` through `pak008.pk4` are required to gener
 - [Build and update workflow](docs/BUILD_AND_UPDATE.md)
 - [Asset and redistribution policy](docs/ASSET_POLICY.md)
 - [Fork lineage and upstream baseline](docs/FORK_LINEAGE.md)
+- [v73 ABI compatibility](docs/ABI_COMPATIBILITY.md)
+- [Android data layout](docs/ANDROID_DATA_LAYOUT.md)
+- [Release signing continuity](docs/RELEASE_SIGNING.md)
+
+## Current integration notes
+
+- The Reprisal game build tree has been upgraded from the SDK's original v70 engine headers/idlib sources to the pinned v73 host ABI. The compatibility patch is in `patches/reprisal-sdk-v73-abi.patch`.
+- Host/app integration is recorded in `patches/idtech4a-v73-reprisal.patch`. Both patches were applied to clean pinned source worktrees successfully.
+- `scripts/build-local-termux.sh` repeats the configured local ARM64 build; `scripts/verify-release.sh` checks package identity, signature, ABI and asset exclusions.
+- The app defaults to `fs_game=Doom3Reprisal` and sets `fs_devpath` to the DOOM 3 data root. The required folder structure is documented in [Android data layout](docs/ANDROID_DATA_LAYOUT.md).
+- Renderer wound/blood/burn behavior and audio/UI paths still have fallback implementations. Device installation and gameplay checks are outstanding; see [porting status](docs/PORTING_STATUS.md).
 
 ## Upstream
 

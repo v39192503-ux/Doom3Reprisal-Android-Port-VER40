@@ -13,3 +13,15 @@ build-*/
 local.properties
 *.keystore
 *.jks
+
+# Private game data, signing material and local source/build worktrees
+*.pk4
+signing.env
+*.env.local
+.gradle/
+Release/
+Generated-Data-LOCAL-ONLY/
+idTech4A/
+neo-reprisal/
+doom3-sdk/
+source-snapshot/
