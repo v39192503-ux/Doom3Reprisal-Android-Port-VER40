@@ -49,6 +49,15 @@ Updated: 2026-12-22
 - Original Modding Kit and Windows release folders are preserved.
 - All working source/build clones remain isolated under `~/Doom3Reprisal-Android-Work/`.
 
+
+## Additional SDK baseline audit (2026-12-22)
+- The separate local SDK checkout is `glKarin/idtech4amm_doom3_sdk`, branch `android_apk`, commit `7ed8b3780f0aa37dd82b25cf0534136a2006ee1c`.
+- Its own `neo/CMakeLists.txt` still declares engine patch 70. This is distinct from the host runtime checkout, which is pinned to v73, and from the isolated Reprisal CMake copy now set to 73.
+- The v73 build attempt currently compiles the Reprisal source tree directly; it does not establish that the SDK checkout itself is a matching v73 SDK. Do not treat the CMake version string alone as proof of SDK compatibility.
+- The Reprisal `AFEntity.h` now explicitly includes `Entity.h`, unlike the v73 host header. Its source includes several game headers before `AFEntity.h`; compilation nevertheless reports invalid conversions from Reprisal entity subclasses to `idEntity` / `idClass`. This needs a preprocessor/type-identity investigation before changing class inheritance.
+- The compiler output also confirms the Reprisal-specific wound model data types and permanent decal lifetime constant are absent from the v73 renderer headers. These require a real renderer-side port, not typedef placeholders.
+- No source compatibility patch has yet been accepted as complete. The local CMake patch-number edit remains an isolated diagnostic change, not a functional port.
+
 ## Release gate — do not distribute before all pass
 1. Port Reprisal renderer/game/engine changes selectively to exact v73.
 2. Build the ARM64 native component using the exact v73 source baseline and toolchain.
