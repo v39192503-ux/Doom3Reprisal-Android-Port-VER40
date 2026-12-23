@@ -15,6 +15,7 @@ Additional source compatibility changes:
 - `framework/Game.h` now wraps the host v73 game API and retains the Reprisal-only `idGameEditExt` declaration.
 - `idLangDict::GetGuiString` was restored as a non-virtual compatibility helper using the v73 `idLangDict` member layout.
 - `ID__DATE__` and `ID__TIME__` uses in Reprisal game code were changed to standard `__DATE__` and `__TIME__` macros.
+- The existing `idCommon::SetCallback` virtual slot is already present in v73; `idCommonLocal` now overrides it to dispatch `CB_ReloadImages`. No new base-interface slot or vtable-layout change was introduced. Optional `GetAdditionalFunction` exports remain unavailable.
 - The SDK CMake patch identity is set to v73.
 
 ## Patches
