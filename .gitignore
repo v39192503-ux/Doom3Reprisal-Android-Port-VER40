@@ -1,0 +1,15 @@
+pak*.pk4
+reprisal_local.pk4
+doomkey
+xpkey
+build/
+build-*/
+*.o
+*.a
+*.so
+*.apk
+*.aab
+*.log
+local.properties
+*.keystore
+*.jks
