@@ -2,7 +2,7 @@
 
 Android ARM64 porting work for **Doom 3 Reprisal 1.8.0**, based on the Android Doom 3 runtime **idTech4A++**.
 
-> **Work in progress — not release-ready.** The ARM64 host engine and Reprisal game module now build, and a locally signed APK candidate has been assembled. It has not been installed or tested in-game, and several Reprisal renderer/audio paths still use compatibility fallbacks. No APK is published here; do not treat the local candidate as a playable release.
+> **Work in progress — not release-ready.** The ARM64 host engine and Reprisal game module now build, and a locally signed APK candidate has been assembled. It has not been installed or tested in-game, and the wound/blood/burn/dismemberment, UI redraw/copy and playback-time audio paths are integrated. Optional internal-resolution scaling and some common helper exports still use fallbacks. No APK is published here; do not treat the local candidate as a playable release.
 
 ## Fork lineage / project base
 
@@ -42,9 +42,9 @@ Original DOOM 3 archives `pak000.pk4` through `pak008.pk4` are required to gener
 
 - The Reprisal game build tree has been upgraded from the SDK's original v70 engine headers/idlib sources to the pinned v73 host ABI. The compatibility patch is in `patches/reprisal-sdk-v73-abi.patch`.
 - Host/app integration is recorded in `patches/idtech4a-v73-reprisal.patch`. Both patches were applied to clean pinned source worktrees successfully.
-- `scripts/build-local-termux.sh` repeats the configured local ARM64 build; `scripts/verify-release.sh` checks package identity, signature, ABI and asset exclusions.
+- `scripts/build-local-termux.sh` successfully repeated the configured local ARM64 build; `scripts/verify-release.sh` passed package identity, signature, ABI and asset-exclusion checks.
 - The app defaults to `fs_game=Doom3Reprisal` and sets `fs_devpath` to the DOOM 3 data root. The required folder structure is documented in [Android data layout](docs/ANDROID_DATA_LAYOUT.md).
-- Renderer wound/blood/burn behavior and audio/UI paths still have fallback implementations. Device installation and gameplay checks are outstanding; see [porting status](docs/PORTING_STATUS.md).
+- The remaining code-level fallbacks are optional internal-resolution scaling and optional common helper exports. Device installation and gameplay checks are outstanding; see [porting status](docs/PORTING_STATUS.md).
 
 ## Upstream
 

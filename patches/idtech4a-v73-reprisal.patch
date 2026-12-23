@@ -59,16 +59,66 @@ index 72d6ed5..d3a1c45 100644
  	sys/posix/posix_net.cpp
  	sys/posix/posix_main.cpp
  	sys/posix/posix_threads.cpp
+diff --git a/doom3/neo/framework/Common.cpp b/doom3/neo/framework/Common.cpp
+index ee6a186..9b38da6 100644
+--- a/doom3/neo/framework/Common.cpp
++++ b/doom3/neo/framework/Common.cpp
+@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
+ #pragma hdrstop
+ 
+ #include "../renderer/Image.h"
++#include "GameCallbacks_local.h"
+ #ifdef _IMGUI
+ #include "../renderer/imgui/r_imgui.h"
+ #endif
+@@ -192,6 +193,7 @@ class idCommonLocal : public idCommon
+ 
+ 		virtual int					ButtonState(int key);
+ 		virtual int					KeyState(int key);
++		virtual bool				SetCallback(idCommon::CallbackType cbt, idCommon::FunctionPointer cb, void* userArg);
+ 
+ 		void						InitGame(void);
+ 		void						ShutdownGame(bool reloading);
+@@ -3287,6 +3289,29 @@ void idCommonLocal::UnloadGameDLL(void)
+ 	gameEdit = NULL;
+ 
+ #endif
++	gameCallbacks.Reset(); // callbacks belong to the game DLL and must not outlive it
++}
++
++// Game DLL callback registry. The callback ABI is intentionally non-virtual.
++idGameCallbacks gameCallbacks;
++
++idGameCallbacks::idGameCallbacks() : reloadImagesCB(NULL), reloadImagesUserArg(NULL) {}
++
++void idGameCallbacks::Reset() {
++    reloadImagesCB = NULL;
++    reloadImagesUserArg = NULL;
++}
++
++bool idCommonLocal::SetCallback(idCommon::CallbackType cbt, idCommon::FunctionPointer cb, void* userArg) {
++    switch (cbt) {
++        case idCommon::CB_ReloadImages:
++            gameCallbacks.reloadImagesCB = reinterpret_cast<idGameCallbacks::ReloadImagesCallback>(cb);
++            gameCallbacks.reloadImagesUserArg = userArg;
++            return true;
++        default:
++            Warning("Called idCommon::SetCallback() with unknown CallbackType %d!\n", cbt);
++            return false;
++    }
+ }
+ 
+ /*
 diff --git a/doom3/neo/framework/Common.h b/doom3/neo/framework/Common.h
-index bf09430..b900549 100644
+index bf09430..85f02ed 100644
 --- a/doom3/neo/framework/Common.h
 +++ b/doom3/neo/framework/Common.h
 @@ -288,6 +288,14 @@ class idCommon
  
  		// Returns the binding bound to the key
  		virtual const char 		*BindingFromKey(const char *key) = 0;
-+		// Optional dhewm3 extension hooks used by Reprisal. The Android host
-+		// reports unsupported until a concrete callback dispatcher is implemented.
++		// Optional dhewm3 extension hooks used by Reprisal. The local host dispatcher
++		// supports CB_ReloadImages; optional additional function exports remain unavailable.
 +		typedef void* (*FunctionPointer)(void*);
 +		enum CallbackType { CB_ReloadImages = 1 };
 +		enum FunctionType { FT_IsDemo = 1, FT_UpdateDebugger, FT_RenderFraction };
@@ -78,6 +128,68 @@ index bf09430..b900549 100644
  
  		// Directly sample a button.
  		virtual int					ButtonState(int key) = 0;
+diff --git a/doom3/neo/framework/GameCallbacks_local.h b/doom3/neo/framework/GameCallbacks_local.h
+new file mode 100644
+index 0000000..58bad7f
+--- /dev/null
++++ b/doom3/neo/framework/GameCallbacks_local.h
+@@ -0,0 +1,56 @@
++/*
++===========================================================================
++
++Doom 3 GPL Source Code
++Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
++Copyright (C) 2018 Daniel Gibson
++
++This file is part of the Doom 3 GPL Source Code ("Doom 3 Source Code").
++
++Doom 3 Source Code is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++Doom 3 Source Code is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
++
++In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
++
++If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
++
++===========================================================================
++*/
++
++// Implementation details for idCommon::SetCallback() and idCommon::GetAdditionalFunction()
++// Needed in different parts of the Engine (that are supposed to call the callbacks)
++// but *not* part of the Game API exported to Game DLLs.
++// Common.h (above idCommon::SetCallback()) has a lengthy explanation of what all this is good for..
++
++#ifndef NEO_FRAMEWORK_GAMECALLBACKS_LOCAL_H_
++#define NEO_FRAMEWORK_GAMECALLBACKS_LOCAL_H_
++
++#include "Common.h"
++
++struct idGameCallbacks {
++
++	typedef void (*ReloadImagesCallback)(void* userArg, const idCmdArgs &args);
++	ReloadImagesCallback	reloadImagesCB;
++	void*					reloadImagesUserArg;
++
++	idGameCallbacks();
++
++	// called when Game DLL is unloaded (=> the registered callbacks become invalid)
++	void Reset();
++
++};
++
++extern idGameCallbacks gameCallbacks;
++
++
++#endif /* NEO_FRAMEWORK_GAMECALLBACKS_LOCAL_H_ */
 diff --git a/doom3/neo/framework/UsercmdGen.h b/doom3/neo/framework/UsercmdGen.h
 index ea2c08e..3bf509f 100644
 --- a/doom3/neo/framework/UsercmdGen.h
@@ -105,6 +217,30 @@ index ea2c08e..3bf509f 100644
  
  #ifdef _SPLASHDAMAGE
  union userButtonsUnion_t {
+diff --git a/doom3/neo/renderer/Image_init.cpp b/doom3/neo/renderer/Image_init.cpp
+index 0f024d6..fd271c1 100644
+--- a/doom3/neo/renderer/Image_init.cpp
++++ b/doom3/neo/renderer/Image_init.cpp
+@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
+ #pragma hdrstop
+ 
+ #include "tr_local.h"
++#include "framework/GameCallbacks_local.h"
+ 
+ const char *imageFilter[] = {
+ 	"GL_LINEAR_MIPMAP_NEAREST",
+@@ -1402,6 +1403,11 @@ void R_ReloadImages_f(const idCmdArgs &args)
+ 	bool	all;
+ 	bool	checkPrecompressed;
+ 
++	// Notify the game DLL before image resources are reloaded.
++	if (gameCallbacks.reloadImagesCB != NULL) {
++		gameCallbacks.reloadImagesCB(gameCallbacks.reloadImagesUserArg, args);
++	}
++
+ 	// this probably isn't necessary...
+ 	globalImages->ChangeTextureFilter();
+ 
 diff --git a/doom3/neo/renderer/Material.cpp b/doom3/neo/renderer/Material.cpp
 index 65b8617..650d7e1 100644
 --- a/doom3/neo/renderer/Material.cpp
@@ -5278,6 +5414,30 @@ index 24d9b5f..c7e14ce 100644
  };
  
  // alloc in heap memory
+diff --git a/doom3/neo/renderer/RenderSystem_init.cpp b/doom3/neo/renderer/RenderSystem_init.cpp
+index 8615a11..d1f97d4 100644
+--- a/doom3/neo/renderer/RenderSystem_init.cpp
++++ b/doom3/neo/renderer/RenderSystem_init.cpp
+@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
+ #pragma hdrstop
+ 
+ #include "tr_local.h"
++#include "framework/GameCallbacks_local.h"
+ 
+ #ifdef _SPLASHDAMAGE
+ #include "renderer/RenderProgramManager.h"
+@@ -2190,6 +2191,11 @@ void R_VidRestart_f(const idCmdArgs &args)
+ 		}
+ 	}
+ 
++	// Notify the game DLL about a full vid_restart (partial restarts return above).
++	if (gameCallbacks.reloadImagesCB != NULL) {
++		gameCallbacks.reloadImagesCB(gameCallbacks.reloadImagesUserArg, args);
++	}
++
+ 	// this could take a while, so give them the cursor back ASAP
+ 	Sys_GrabMouseCursor(false);
+ 
 diff --git a/doom3/neo/renderer/RenderWorld.cpp b/doom3/neo/renderer/RenderWorld.cpp
 index d4769cc..bec4eb3 100644
 --- a/doom3/neo/renderer/RenderWorld.cpp
