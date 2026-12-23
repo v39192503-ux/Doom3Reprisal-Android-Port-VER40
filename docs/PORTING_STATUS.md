@@ -5,7 +5,7 @@ Updated: 2026-12-22
 ## Target and source lineage
 - Mod: Doom 3 Reprisal 1.8.0 Modding Kit.
 - Android host project: glKarin/com.n0n3m4.diii4a.
-- Exact pinned Android host tag checked out locally: v1.1.0harmattan73.
+- Exact pinned Android host tag: v1.1.0harmattan73.
 - Host tag commit: ce49510f3b0c04969eab8ebe8238416e84e4f0bb.
 - Android Doom 3 SDK: glKarin/idtech4amm_doom3_sdk.
 - Target ABI: Android ARM64 (arm64-v8a).
@@ -24,7 +24,7 @@ Updated: 2026-12-22
 ## Fork / repository relationship
 - This repository is the independently maintained downstream Reprisal Android porting fork based on glKarin/com.n0n3m4.diii4a, pinned to v1.1.0harmattan73.
 - It is not based on v39192503-ux/doom-port-V2.1.0; that repository is the separate DOOM (2016) project.
-- The GitHub connector available in this session does not provide the native create-fork endpoint. The upstream/downstream lineage is documented in README.md and docs/FORK_LINEAGE.md; GitHub's native “forked from” banner has not been set.
+- The GitHub integration exposed in this session does not provide the native create-fork endpoint. The upstream/downstream lineage is documented in README.md and docs/FORK_LINEAGE.md; GitHub's native “forked from” banner has not been set.
 
 ## Source compatibility analysis
 1. Reprisal is not data-only. It uses HARDLINK_GAME=ON and builds a custom dhewm3 executable while changing engine and game systems.
@@ -33,10 +33,11 @@ Updated: 2026-12-22
 4. Three-way comparison against v73 found 147 conflicted files and 471 conflict hunks; only 4 changed files merged cleanly and 5 changed files were absent from the target. Blind overlay is unsafe.
 
 ## ARM64 build and v73 alignment
-- Termux native ARM64 Clang previously compiled the idlib static library.
-- The current Reprisal CMake file was found to identify the engine as 1.1.0harmattan70 even though the selected Android host checkout is exactly v73.
-- A backup was made at `neo-reprisal/CMakeLists.txt.pre-v73.bak`; the isolated working copy's CMake patch identifier was changed from 70 to 73. This corrects the version identity only; it does not port missing APIs.
-- A fresh build attempt still fails early in the game sources. Confirmed blockers include missing Reprisal renderer types (`modelBlood_t`, `woundHeatKind_t`, `modelWoundType_t`, `idRenderWorld::PERMANENT_DECAL`) and legacy game/class API incompatibilities (`idMultiModelAF`, `idChain`, `idAFAttachment`, save-game object conversions and `idClip::Link` signatures).
+- Termux native ARM64 Clang compiled the idlib static library successfully again during the v73-aligned build attempt.
+- The Reprisal CMake identifier was corrected in the isolated working copy from patch 70 to patch 73; a backup remains at `neo-reprisal/CMakeLists.txt.pre-v73.bak`.
+- CMake now configures and generates successfully and reports `1.1.0harmattan73`; the generated compiler command also carries `_IDTECH4AMM_PATCH=73`.
+- The ARM64 game target still fails. Confirmed blockers include missing Reprisal renderer types (`modelBlood_t`, `woundHeatKind_t`, `modelWoundType_t`, `idRenderWorld::PERMANENT_DECAL`) and legacy game/class API incompatibilities (`idMultiModelAF`, `idChain`, `idAFAttachment`, save-game object conversions and `idClip::Link` signatures).
+- Changing the patch identifier fixed version identity only; it did not supply the missing renderer API or reconcile the incompatible class hierarchy.
 - No usable `libgame.so` was produced.
 - No standalone APK or installable Android package has been produced.
 - The host app is not installed in the current Termux environment, so runtime validation has not yet been possible.
@@ -44,7 +45,7 @@ Updated: 2026-12-22
 ## Current deliverables
 - Local data package generation: completed and ZIP-validated.
 - Public repository: https://github.com/v39192503-ux/Doom3Reprisal-Android-Port-VER40
-- Documentation tracks the selected upstream baseline, local asset policy and compatibility blockers.
+- README and docs record the selected upstream baseline, fork lineage, local asset policy and compatibility blockers.
 - Original Modding Kit and Windows release folders are preserved.
 - All working source/build clones remain isolated under `~/Doom3Reprisal-Android-Work/`.
 
